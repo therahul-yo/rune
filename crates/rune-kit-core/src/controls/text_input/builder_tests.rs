@@ -441,6 +441,70 @@ fn text_input_clear_button_label_and_tooltip() {
 }
 
 #[test]
+fn text_input_clear_button_hidden_while_empty() {
+    struct S {
+        empty: TextEdit,
+        filled: TextEdit,
+        copy_and_clear_empty: TextEdit,
+    }
+
+    fn view(s: &S, _: &mut Cx<S>) -> El {
+        let k = Kit::neutral(true);
+        col()
+            .padding(12.0)
+            .gap(8.0)
+            .child(
+                TextInput::new(&s.empty)
+                    .label("Empty")
+                    .clear_button()
+                    .on_edit(|s: &mut S| &mut s.empty)
+                    .build(&k)
+                    .key("empty"),
+            )
+            .child(
+                TextInput::new(&s.filled)
+                    .label("Filled")
+                    .clear_button()
+                    .on_edit(|s: &mut S| &mut s.filled)
+                    .build(&k)
+                    .key("filled"),
+            )
+            .child(
+                TextInput::new(&s.copy_and_clear_empty)
+                    .label("Copy and clear")
+                    .copy_button()
+                    .clear_button()
+                    .on_edit(|s: &mut S| &mut s.copy_and_clear_empty)
+                    .build(&k)
+                    .key("both"),
+            )
+    }
+
+    let mut rt = Runtime::new(
+        S {
+            empty: TextEdit::new(""),
+            filled: TextEdit::new("abc"),
+            copy_and_clear_empty: TextEdit::new(""),
+        },
+        view,
+        (360.0, 160.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+
+    assert!(
+        !rt.elements().iter().any(|e| e.path.ends_with("empty/action")),
+        "clear_button must not mount while the field is empty"
+    );
+    assert_eq!(find_path(&rt, "filled/action").label.as_deref(), Some("Clear"));
+    assert_eq!(
+        find_path(&rt, "both/action").label.as_deref(),
+        Some("Copy"),
+        "copy_button still shows while clear is hidden on an empty field"
+    );
+}
+
+#[test]
 fn kit_fields_without_field_menu_suppresses_context_menu_and_keeps_focus() {
     struct S {
         ti: TextEdit,

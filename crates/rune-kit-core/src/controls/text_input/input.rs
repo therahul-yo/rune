@@ -172,6 +172,7 @@ impl TextInput {
         /// Trailing accessory element (e.g. a badge, hint, or reveal/copy buttons).
         [some] trailing(e: El) => trailing;
         [flag] copy_button => copy;
+        /// Clear button at the trailing edge, shown only while the field holds text.
         [flag] clear_button => clear;
         /// Custom accessible name and hover tooltip (`El::help`) for the built-in
         /// [`Self::clear_button`], replacing the localized default (`rune::Label::Clear`, `"Clear"`).
@@ -230,6 +231,7 @@ impl TextInput {
         let base: f32 = if self.large { m.large_height } else { m.height };
         let height = self.height.map_or_else(|| base.max(style.line_px() + 12.0), |h| h.max(style.line_px()));
         let (edit_secure, edit_focused) = (self.spec.edit.is_secure(), self.spec.edit.focused);
+        let show_clear = self.clear && !self.spec.edit.text.is_empty();
         let raw = editor_input_spec(k, self.spec, style, ink, self.placeholder.clone(), hint).grow(1.0).shrink().min_w(0.0);
         let field = headless::TextField::wrap(raw)
             .single_line()
@@ -283,8 +285,8 @@ impl TextInput {
             (None, Some(t)) => e = e.child(trailing_slot(t)),
             (None, None) => {}
         }
-        if (self.copy && !(self.secure || edit_secure)) || self.clear {
-            let (label, help, glyph, side, radius) = if self.clear {
+        if (self.copy && !(self.secure || edit_secure)) || show_clear {
+            let (label, help, glyph, side, radius) = if show_clear {
                 let (label, help) = match self.clear_label.filter(|l| !l.trim().is_empty()) {
                     Some(label) => (label.clone(), Some(label)),
                     None => (rune::labels::label(rune::Label::Clear), None),
@@ -303,7 +305,7 @@ impl TextInput {
             .self_center()
             // Inside by default, clear of the field's edge (`text-input.css`, opencode#64909).
             .focus_ring(fr.width, fr.offset, c.border_focus);
-            if self.clear {
+            if show_clear {
                 b = b.mr(-m.padding_x);
             }
             e = e.child(b);

@@ -1,0 +1,1 @@
+- `TextInput::clear_button()` now mounts its clear button only while the field holds text, so an empty field no longer draws a button with nothing to clear; when `copy_button()` is also set, the copy button shows while the field is empty.
