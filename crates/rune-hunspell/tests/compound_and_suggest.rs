@@ -178,8 +178,41 @@ COMPOUNDRULE (DD)(EE)
 }
 
 #[test]
+fn compoundrule_close_paren_flag_without_open_paren() {
+    // Without a `(` in the rule, `)` is an ordinary flag, matching Hunspell
+    // (Swedish dictionaries use `COMPOUNDRULE )k`); `*`/`?` stay quantifiers.
+    let dict = Dictionary::new(
+        "SET UTF-8\nCOMPOUNDMIN 1\nCOMPOUNDRULE 1\nCOMPOUNDRULE )k\n",
+        "2\nfoo/)\nbar/k\n",
+    )
+    .expect("parse close-paren flag compoundrule");
+    assert!(dict.check("foobar"));
+    assert!(dict.check("foo"));
+    assert!(dict.check("bar"));
+    assert!(!dict.check("barfoo"));
+
+    let quantified = Dictionary::new(
+        "COMPOUNDMIN 1\nCOMPOUNDRULE 1\nCOMPOUNDRULE )*k\n",
+        "2\nfoo/)\nbar/k\n",
+    )
+    .expect("parse quantified close-paren flag compoundrule");
+    assert!(quantified.check("foobar"));
+    assert!(quantified.check("foofoobar"));
+    assert!(!quantified.check("barfoo"));
+
+    // `FLAG long` pairs may contain `)` in either position.
+    let long = Dictionary::new(
+        "FLAG long\nCOMPOUNDMIN 1\nCOMPOUNDRULE 1\nCOMPOUNDRULE )AB)\n",
+        "2\nfoo/)A\nbar/B)\n",
+    )
+    .expect("parse long close-paren flag compoundrule");
+    assert!(long.check("foobar"));
+    assert!(!long.check("barfoo"));
+}
+
+#[test]
 fn compoundrule_malformed_patterns_and_bounds() {
-    for pat in ["(a", "a)", ")", "*a", "?a", "a**", "a*?", "a??"] {
+    for pat in ["(a", "(a))", "*a", "?a", "a**", "a*?", "a??"] {
         let aff = format!("COMPOUNDRULE 1\nCOMPOUNDRULE {pat}\n");
         assert!(
             matches!(Dictionary::new(&aff, "0\n"), Err(HunspellError::InvalidDirective { line: 2 })),
